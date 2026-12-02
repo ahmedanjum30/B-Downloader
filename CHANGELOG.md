@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.7] - 2026-12-02
+
 ### Added
 - Graphite Dark: the hand-drawn Graphite theme at night, cream pencil on
   charcoal paper. It comes with Graphite, using the same fonts, so there's
