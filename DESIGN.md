@@ -27,16 +27,16 @@ The gradient (`style::gradient`, 90°) appears on only three things: running pro
 
 ### Hand-drawn themes
 
-Two more looks, added and picked in Settings > Themes, sit beside Dark and Light. Dark and Light come with the app; these download their fonts when added (`themes.rs`, files in `themes/`, published on GitHub Pages) (`GRAPHITE`, `CHALK` in `style.rs`; mockups in `.impeccable/mocks/screens/sketch.html`). Each brings its own fonts, line weight and corners; layout and behaviour stay the same.
+Three more looks, added and picked in Settings > Themes, sit beside Dark and Light. Graphite Dark comes with Graphite: it uses the same fonts. Dark and Light come with the app; these download their fonts when added (`themes.rs`, files in `themes/`, published on GitHub Pages) (`GRAPHITE`, `GRAPHITE_DARK`, `CHALK` in `style.rs`; mockups in `.impeccable/mocks/screens/sketch.html` and `sketch-dark.html`). Each brings its own fonts, line weight and corners; layout and behaviour stay the same.
 
-| Token | Graphite | Chalk | Use |
-|---|---|---|---|
-| background | #f4efe1 cream paper | #262b28 slate | Window ground |
-| surface | #fbf8ef | #2b312d | Cards, inputs |
-| border | #2b2a26 graphite | #93948d chalk at 55% | Drawn outlines, 1.6px / 1.5px |
-| text / muted | #2b2a26 / #5c584e | #ece9df / #b9b7ac | |
-| accent | #2b57a6 ballpoint | #8cc4f0 chalk blue | Solid, no gradient |
-| fonts | Patrick Hand, Kalam Bold | Gochi Hand | Body, then labels and headings |
+| Token | Graphite | Graphite Dark | Chalk | Use |
+|---|---|---|---|---|
+| background | #f4efe1 cream paper | #1f1d19 charcoal paper | #262b28 slate | Window ground |
+| surface | #fbf8ef | #26231e | #2b312d | Cards, inputs |
+| border | #2b2a26 graphite | #ebe4d2 cream pencil | #93948d chalk at 55% | Drawn outlines, 1.6px / 1.6px / 1.5px |
+| text / muted | #2b2a26 / #5c584e | #ebe4d2 / #b3ab98 | #ece9df / #b9b7ac | |
+| accent | #2b57a6 ballpoint | #8fb4f5 ballpoint, lightened | #8cc4f0 chalk blue | Solid, no gradient |
+| fonts | Patrick Hand, Kalam Bold | Patrick Hand, Kalam Bold | Gochi Hand | Body, then labels and headings |
 
 - Corners differ per corner (Graphite controls 9/4/8/3px, cards 14/5/12/6px), so boxes look drawn rather than ruled.
 - Where Dark and Light use a fill, the hand-drawn looks draw an outline instead: the selected sidebar entry, file badges, progress tracks.

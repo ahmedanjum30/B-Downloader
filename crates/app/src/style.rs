@@ -17,25 +17,28 @@ use iced::widget::slider::{self as slider_widget, HandleShape};
 use iced::widget::{button, container, pick_list, progress_bar, scrollable, text_input};
 use iced::{Background, Border, Color, Degrees, Font, Gradient, Shadow, Theme};
 
-/// The app's looks: the two standard ones and the two hand-drawn ones.
+/// The app's looks: the two standard ones and the three hand-drawn ones.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Look {
     Dark,
     Light,
     /// Graphite pencil on cream sketchbook paper.
     Graphite,
+    /// Graphite's dark twin: cream pencil on charcoal paper.
+    GraphiteDark,
     /// Chalk on a slate board.
     Chalk,
 }
 
 impl Look {
-    const ALL: [Look; 4] = [Look::Dark, Look::Light, Look::Graphite, Look::Chalk];
+    const ALL: [Look; 5] = [Look::Dark, Look::Light, Look::Graphite, Look::GraphiteDark, Look::Chalk];
 
     pub fn colors(self) -> &'static Colors {
         match self {
             Look::Dark => &DARK,
             Look::Light => &LIGHT,
             Look::Graphite => &GRAPHITE,
+            Look::GraphiteDark => &GRAPHITE_DARK,
             Look::Chalk => &CHALK,
         }
     }
@@ -45,7 +48,17 @@ impl Look {
             Look::Dark => "BDownloader Dark",
             Look::Light => "BDownloader Light",
             Look::Graphite => "BDownloader Graphite",
+            Look::GraphiteDark => "BDownloader Graphite Dark",
             Look::Chalk => "BDownloader Chalk",
+        }
+    }
+
+    /// The look whose downloaded theme brings this one's fonts: Graphite Dark
+    /// uses Graphite's.
+    pub fn pack_look(self) -> Look {
+        match self {
+            Look::GraphiteDark => Look::Graphite,
+            other => other,
         }
     }
 
@@ -213,6 +226,35 @@ pub const GRAPHITE: Colors = Colors {
     },
 };
 
+/// Graphite at night: cream pencil on warm charcoal paper, with Graphite's
+/// ballpoint blue lightened. Same fonts, line weight and corners as Graphite.
+pub const GRAPHITE_DARK: Colors = Colors {
+    background: rgb(0x1f1d19),
+    sidebar: rgb(0x1f1d19),
+    surface: rgb(0x26231e),
+    surface_hover: rgb(0x2f2b25),
+    border: rgb(0xebe4d2),
+    text: rgb(0xebe4d2),
+    muted: rgb(0xb3ab98),
+    accent: rgb(0x8fb4f5),
+    accent_end: rgb(0x8fb4f5),
+    on_accent: rgb(0x141619),
+    success: rgb(0x93cf8e),
+    warning: rgb(0xe8b55e),
+    danger: rgb(0xf29b90),
+    track: rgb(0x3a352d),
+    line: 1.6,
+    radius: corners(9.0, 4.0, 8.0, 3.0),
+    card_radius: corners(14.0, 5.0, 12.0, 6.0),
+    sketch: true,
+    font: Font::with_name("Patrick Hand"),
+    strong: Font {
+        family: Family::Name("Kalam"),
+        weight: Weight::Bold,
+        ..Font::DEFAULT
+    },
+};
+
 /// Chalk on a slate board: the dark hand-drawn look.
 pub const CHALK: Colors = Colors {
     background: rgb(0x262b28),
@@ -257,7 +299,7 @@ fn theme_from(name: &'static str, c: &Colors) -> Theme {
     )
 }
 
-static THEMES: LazyLock<[Theme; 4]> = LazyLock::new(|| Look::ALL.map(|look| theme_from(look.name(), look.colors())));
+static THEMES: LazyLock<[Theme; 5]> = LazyLock::new(|| Look::ALL.map(|look| theme_from(look.name(), look.colors())));
 
 /// Steps a fading dialog's colors go through.
 const FADE_STEPS: usize = 24;
@@ -284,7 +326,7 @@ fn faded(c: &Colors, a: f32) -> Colors {
 
 /// Each theme at every fade step, from nearly see-through to nearly opaque:
 /// a fading dialog draws with these, so all its colors fade together.
-static FADES: LazyLock<[Vec<(Theme, Colors)>; 4]> = LazyLock::new(|| {
+static FADES: LazyLock<[Vec<(Theme, Colors)>; 5]> = LazyLock::new(|| {
     Look::ALL.map(|look| {
         (0..FADE_STEPS)
             .map(|i| {

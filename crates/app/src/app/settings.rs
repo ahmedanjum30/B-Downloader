@@ -24,12 +24,13 @@ pub enum SettingsTab {
     Help,
 }
 
-/// The Settings choice for a look.
-pub fn choice_of(look: Look) -> Option<ThemeChoice> {
+/// The Settings choices a downloaded theme brings, with their labels: Graphite
+/// comes light and dark, with the same fonts.
+pub fn choices_of(look: Look) -> &'static [(ThemeChoice, &'static str)] {
     match look {
-        Look::Graphite => Some(ThemeChoice::Graphite),
-        Look::Chalk => Some(ThemeChoice::Chalk),
-        Look::Dark | Look::Light => None,
+        Look::Graphite => &[(ThemeChoice::Graphite, "Graphite"), (ThemeChoice::GraphiteDark, "Graphite Dark")],
+        Look::Chalk => &[(ThemeChoice::Chalk, "Chalk")],
+        Look::Dark | Look::Light | Look::GraphiteDark => &[],
     }
 }
 
@@ -107,7 +108,7 @@ impl App {
                     Ok(fonts) => {
                         self.packs[i] = PackState::Ready;
                         // Added from Settings: it shows at once, as picking one does.
-                        if let (Some(Modal::Settings(draft)), Some(choice)) = (&mut self.modal, choice_of(look)) {
+                        if let (Some(Modal::Settings(draft)), Some(&(choice, _))) = (&mut self.modal, choices_of(look).first()) {
                             draft.theme = choice;
                         }
                         return Task::batch(fonts.into_iter().map(|f| iced::font::load(f).discard()));
@@ -124,13 +125,14 @@ impl App {
                 };
                 themes::remove(look);
                 self.packs[i] = PackState::Missing;
-                let choice = choice_of(look);
+                // Its light and dark variants both go with it.
+                let gone = |theme: ThemeChoice| choices_of(look).iter().any(|&(c, _)| c == theme);
                 if let Some(Modal::Settings(draft)) = &mut self.modal
-                    && Some(draft.theme) == choice
+                    && gone(draft.theme)
                 {
                     draft.theme = ThemeChoice::System;
                 }
-                if Some(self.settings.theme) == choice {
+                if gone(self.settings.theme) {
                     self.settings.theme = ThemeChoice::System;
                     let _ = store::save_settings(&self.settings);
                 }

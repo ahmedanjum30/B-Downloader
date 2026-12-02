@@ -28,7 +28,7 @@ pub use add::{AddDialog, Probe};
 pub use power::WhenDone;
 pub use refresh::RefreshDialog;
 pub use report::ReportDialog;
-pub use settings::{MAX_AT_ONCE, SettingsTab, choice_of};
+pub use settings::{MAX_AT_ONCE, SettingsTab, choices_of};
 pub use updates::Update;
 
 use crate::item::{Item, State};
@@ -584,11 +584,11 @@ impl App {
             ThemeChoice::Dark => style::Look::Dark,
             ThemeChoice::Light => style::Look::Light,
             // A downloaded theme shows once its fonts are here; until then, the system's.
-            ThemeChoice::Graphite | ThemeChoice::Chalk => {
-                let look = if theme == ThemeChoice::Graphite {
-                    style::Look::Graphite
-                } else {
-                    style::Look::Chalk
+            ThemeChoice::Graphite | ThemeChoice::GraphiteDark | ThemeChoice::Chalk => {
+                let look = match theme {
+                    ThemeChoice::Graphite => style::Look::Graphite,
+                    ThemeChoice::GraphiteDark => style::Look::GraphiteDark,
+                    _ => style::Look::Chalk,
                 };
                 if self.pack_state(look) == Some(&PackState::Ready) {
                     look
@@ -599,9 +599,10 @@ impl App {
         }
     }
 
-    /// Where a downloadable theme stands.
+    /// Where a downloadable theme stands (for Graphite Dark, Graphite's, whose
+    /// fonts it uses).
     pub fn pack_state(&self, look: style::Look) -> Option<&PackState> {
-        themes::PACKS.iter().position(|p| p.look == look).map(|i| &self.packs[i])
+        themes::PACKS.iter().position(|p| p.look == look.pack_look()).map(|i| &self.packs[i])
     }
 
     /// The fonts of the themes added before, to load. A theme that's chosen
@@ -613,7 +614,7 @@ impl App {
             if let Some(found) = themes::read(pack) {
                 self.packs[i] = PackState::Ready;
                 fonts.extend(found);
-            } else if settings::choice_of(pack.look) == Some(self.settings.theme) {
+            } else if settings::choices_of(pack.look).iter().any(|&(c, _)| c == self.settings.theme) {
                 tasks.push(self.add_theme(pack.look));
             }
         }

@@ -15,6 +15,8 @@ pub enum ThemeChoice {
     Light,
     /// Hand-drawn: graphite pencil on paper.
     Graphite,
+    /// Hand-drawn: Graphite on dark charcoal paper (uses Graphite's fonts).
+    GraphiteDark,
     /// Hand-drawn: chalk on slate.
     Chalk,
 }

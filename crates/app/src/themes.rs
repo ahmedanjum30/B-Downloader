@@ -49,7 +49,7 @@ pub const PACKS: [Pack; 2] = [
     Pack {
         look: Look::Graphite,
         name: "Graphite",
-        about: "Pencil on sketchbook paper, in Patrick Hand and Kalam.",
+        about: "Pencil on sketchbook paper, light or dark, in Patrick Hand and Kalam.",
         size: 76_712 + 51_944 + 4_376 + 4_373,
         files: &[
             File {

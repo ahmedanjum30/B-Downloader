@@ -26,7 +26,7 @@ Free for personal and other non-commercial use. See [License](#license).
 - **Optional integrity check.** Verify a finished file's MD5 or SHA-256 checksum.
 - **Stays out of the way.** Runs in the tray, uses little memory while idle, and updates itself.
 - **Native and lightweight.** Written in Rust with the [iced](https://iced.rs) GUI toolkit; the installer is about 6 MB. No bundled browser engine.
-- **Modern interface** with dark and light themes, plus two hand-drawn ones to add from Settings > Themes (Graphite pencil and Chalk on slate), live speed and time left, and a progress bar that shows what each connection is downloading.
+- **Modern interface** with dark and light themes, plus hand-drawn ones to add from Settings > Themes (Graphite pencil, light or dark, and Chalk on slate), live speed and time left, and a progress bar that shows what each connection is downloading.
 
 ## Installing
 

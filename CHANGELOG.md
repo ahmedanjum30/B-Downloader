@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Graphite Dark: the hand-drawn Graphite theme at night, cream pencil on
+  charcoal paper. It comes with Graphite, using the same fonts, so there's
+  nothing more to download: add Graphite in Settings > Themes and both appear.
+
 ## [1.5.6] - 2026-11-26
 
 ### Fixed

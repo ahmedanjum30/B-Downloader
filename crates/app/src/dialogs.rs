@@ -600,19 +600,25 @@ fn general(draft: &Settings) -> Element<'_, Message> {
 
 fn themes_section<'a>(draft: &Settings, packs: &'a [PackState; 2]) -> Element<'a, Message> {
     // The downloaded ones join the built-in choices once they're added.
-    let mut options = vec![
+    let standard = [
         (ThemeChoice::System, "System"),
         (ThemeChoice::Dark, "Dark"),
         (ThemeChoice::Light, "Light"),
     ];
-    for (pack, state) in themes::PACKS.iter().zip(packs) {
-        if let (PackState::Ready, Some(choice)) = (state, crate::app::choice_of(pack.look)) {
-            options.push((choice, pack.name));
-        }
+    // The added hand-drawn themes get a row of their own, so the labels fit.
+    let drawn: Vec<(ThemeChoice, &str)> = themes::PACKS
+        .iter()
+        .zip(packs)
+        .filter(|(_, state)| **state == PackState::Ready)
+        .flat_map(|(pack, _)| crate::app::choices_of(pack.look).iter().copied())
+        .collect();
+    let mut picker = column![choices(&standard, draft.theme, Message::SettingsTheme)].spacing(6);
+    if !drawn.is_empty() {
+        picker = picker.push(choices(&drawn, draft.theme, Message::SettingsTheme));
     }
     let list = column(themes::PACKS.iter().zip(packs).map(|(pack, state)| theme_pack(pack, state))).spacing(8);
     column![
-        field("Theme", choices(&options, draft.theme, Message::SettingsTheme)),
+        field("Theme", picker),
         field(
             "Hand-drawn themes",
             column![
