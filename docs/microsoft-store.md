@@ -21,10 +21,9 @@ manifest file on disk. That is the only use of the capability.
 - **9NDM855XC7FC** ("B-Downloader") is the **MSIX package listing that replaces
   it**. It is the one under review.
 
-The links to XP89FXJJF4J45W have been removed from the website and this
-repository, which now say a Microsoft Store version is coming soon. Once
-9NDM855XC7FC is approved, they will link to it, and the XP89FXJJF4J45W listing
-will be made unavailable.
+9NDM855XC7FC was approved and published in December 2026. The website and
+this repository link only to it; the XP89FXJJF4J45W listing is being made
+unavailable.
 
 ## 2. The seven registry keys
 

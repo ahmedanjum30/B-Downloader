@@ -9,7 +9,7 @@
 
 Free for personal and other non-commercial use. See [License](#license).
 
-**[Download the latest version](https://github.com/ahmedanjum30/B-Downloader/releases/latest)** for Windows 10 and 11 (a Microsoft Store version is coming soon). On a Mac with Apple Silicon (M1 or later, macOS 11 or later), install it with [Homebrew](#macos).
+**[Download the latest version](https://github.com/ahmedanjum30/B-Downloader/releases/latest)** for Windows 10 and 11, or get it from the [Microsoft Store](https://apps.microsoft.com/detail/9ndm855xc7fc) (Windows 11). On a Mac with Apple Silicon (M1 or later, macOS 11 or later), install it with [Homebrew](#macos).
 
 ## Features
 
@@ -32,7 +32,7 @@ Free for personal and other non-commercial use. See [License](#license).
 
 Download `BDownloader-Setup-<version>.exe` from [Releases](https://github.com/ahmedanjum30/B-Downloader/releases) and run it. By default it installs for your user only, into `%LOCALAPPDATA%\Programs\BDownloader`, so it doesn't need admin rights; it can also install for everyone on the PC, into Program Files. After that, BDownloader keeps itself up to date (from version 0.1.1 on). For a silent install, run the installer with `/VERYSILENT`.
 
-A Microsoft Store version is coming soon. It will install without the "Windows protected your PC" warning and update through the Store.
+The [Microsoft Store version](https://apps.microsoft.com/detail/9ndm855xc7fc) (Windows 11) installs without the "Windows protected your PC" warning and is updated through the Store.
 
 ### "Windows protected your PC"
 
