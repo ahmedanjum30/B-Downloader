@@ -9,9 +9,9 @@
 #
 # Needs the Windows SDK (makeappx.exe and signtool.exe).
 #
-# The version is Cargo.toml's. Each release's run builds the Store package
-# with that release's version (its artifacts have it), so a Store upload
-# comes from there; run this locally to try a package out.
+# The version is Cargo.toml's. Each release submits its Store package through
+# the Store workflow (.github/workflows/store.yml), which runs this with the
+# release's version; run it locally to try a package out.
 
 param([switch]$Quick, [switch]$SignForTest)
 

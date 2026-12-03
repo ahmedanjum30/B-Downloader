@@ -3,8 +3,9 @@ name: Store
 # Submits a release to the Microsoft Store (the MSIX listing, 9NDM855XC7FC):
 # builds that release's Store package and sends it for certification with
 # Microsoft's Store command-line tool. The listing's text, images and the
-# restricted-capability answers stay as they are. Run by hand: Actions >
-# Store > Run workflow, with the release tag.
+# restricted-capability answers stay as they are. Every release runs it
+# (release.yml's store job); run it by hand to resubmit one: Actions > Store >
+# Run workflow, with the release tag.
 #
 # Needs the Partner Center API app's credentials in the MSSTORE_TENANT_ID,
 # MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET and MSSTORE_SELLER_ID secrets.
@@ -15,6 +16,11 @@ on:
     inputs:
       tag:
         description: "Release tag to submit, for example v1.5.7"
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
         required: true
 
 permissions:

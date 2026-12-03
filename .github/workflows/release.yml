@@ -65,19 +65,6 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
-      # The Microsoft Store package, with this release's version, to upload
-      # in Partner Center: the run's artifacts have it. Unsigned (the Store
-      # signs it), so it isn't a release file. Never holds the release up.
-      - name: Microsoft Store package
-        id: msix
-        continue-on-error: true
-        shell: pwsh
-        run: ./scripts/build-msix.ps1
-      - uses: actions/upload-artifact@v7
-        if: steps.msix.outcome == 'success'
-        with:
-          name: microsoft-store-msix
-          path: dist/BDownloader-*.msix
 
   # The macOS app for Apple Silicon (M1 and later), zipped for Homebrew.
   macos:
@@ -235,8 +222,8 @@ jobs:
           git push
 
   # The installer, also at a fixed link without redirects, on GitHub Pages:
-  # https://ahmedanjum30.github.io/B-Downloader/download/<version>/. The
-  # Microsoft Store installs from such a link (GitHub's release links redirect).
+  # https://ahmedanjum30.github.io/B-Downloader/download/<version>/ (links
+  # there never redirect, unlike GitHub's release links).
   pages:
     needs: publish
     runs-on: ubuntu-latest
@@ -261,23 +248,13 @@ jobs:
           git commit -m "Installer $version"
           git push
 
-  # The new version goes to the Microsoft Store: its package points to the
-  # installer on GitHub Pages, then it's submitted for certification.
-  # Skipped without the MSSTORE_* secrets, or while a submission is in review.
-  # Paused: this Store listing takes only signed installers. The Store version
-  # is now the MSIX package (scripts/build-msix.ps1), submitted by hand until
-  # its submission is automated.
-  msstore:
-    if: false
-    needs: pages
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Submit to the Microsoft Store
-        shell: pwsh
-        run: ./scripts/publish-msstore.ps1
-        env:
-          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
-          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
-          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
-          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+  # The new version goes to the Microsoft Store (9NDM855XC7FC) for
+  # certification, through the Store workflow. The other jobs don't wait for
+  # it: if a submission is still in certification, this one fails and the
+  # Store workflow can be run by hand later (Actions > Store > Run workflow).
+  store:
+    needs: publish
+    uses: ./.github/workflows/store.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
