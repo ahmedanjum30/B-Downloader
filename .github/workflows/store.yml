@@ -1,0 +1,77 @@
+name: Store
+
+# Submits a release to the Microsoft Store (the MSIX listing, 9NDM855XC7FC):
+# builds that release's Store package and sends it for certification with
+# Microsoft's Store command-line tool. The listing's text, images and the
+# restricted-capability answers stay as they are. Run by hand: Actions >
+# Store > Run workflow, with the release tag.
+#
+# Needs the Partner Center API app's credentials in the MSSTORE_TENANT_ID,
+# MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET and MSSTORE_SELLER_ID secrets.
+# The Store takes no new submission while one is still in certification.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to submit, for example v1.5.7"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PRODUCT_ID: 9NDM855XC7FC
+
+jobs:
+  submit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100"
+      # Compiled dependencies from release-cache.yml on main.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+          save-if: false
+
+      # After the cache is restored: its key includes Cargo.toml.
+      - name: Version from the tag
+        shell: bash
+        run: sh scripts/set-version.sh "${TAG#v}"
+        env:
+          TAG: ${{ inputs.tag }}
+
+      - name: Build the Store package
+        shell: pwsh
+        run: ./scripts/build-msix.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: microsoft-store-msix
+          path: dist/BDownloader-*.msix
+          if-no-files-found: error
+
+      - uses: microsoft/setup-msstore-cli@v1
+
+      - name: Submit to the Microsoft Store
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+        run: |
+          if (-not $env:MSSTORE_CLIENT_SECRET) { throw 'The MSSTORE_* secrets are not set.' }
+          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw 'Signing in to Partner Center failed.' }
+          $package = Get-ChildItem dist -Filter 'BDownloader-*.msix' | Select-Object -First 1
+          "Submitting $($package.Name) to $env:PRODUCT_ID"
+          msstore publish $package.FullName -id $env:PRODUCT_ID
+          if ($LASTEXITCODE -ne 0) { throw 'The Store refused the submission (one may still be in certification).' }
+          'Submitted for certification. Partner Center shows its progress.'
