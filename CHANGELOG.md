@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Starting two downloads from the browser in quick succession while
+  B-Downloader was closed opened two copies of it. The second copy now waits
+  for the first and hands its download over.
+- A download from the browser while B-Downloader was closed opened the main
+  window behind the download's dialog. Now only the dialog opens, and
+  B-Downloader stays in the tray.
+
 ## [1.5.7] - 2026-12-02
 
 ### Added

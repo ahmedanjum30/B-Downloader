@@ -36,7 +36,13 @@ fn main() -> iced::Result {
         _ => {}
     }
     // Already open: pass the links and torrents (or a "show yourself") to that window instead.
-    if instance::hand_over(&instance::from_args()) {
+    let requests = instance::from_args();
+    let background = std::env::args().any(|a| a == "--background");
+    if instance::hand_over(&requests, background) {
+        return Ok(());
+    }
+    // Another copy is still starting: wait for it and hand over to it instead.
+    if instance::wait_for_starting_copy(&requests, background) {
         return Ok(());
     }
     logging::init();

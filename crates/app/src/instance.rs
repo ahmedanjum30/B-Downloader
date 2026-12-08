@@ -45,16 +45,50 @@ pub(crate) fn request_for(arg: &str) -> Option<Request> {
 }
 
 /// Hands this launch over to a running copy, if there is one. Returns
-/// whether it did, in which case this copy should exit.
-pub fn hand_over(requests: &[Request]) -> bool {
+/// whether it did, in which case this copy should exit. With nothing to hand
+/// over, the running copy shows its window, unless this copy was started in
+/// the background (by the browser bridge, which sends its own request).
+pub fn hand_over(requests: &[Request], background: bool) -> bool {
     let Some((first, rest)) = requests.split_first() else {
-        return bdownloader_ipc::send(&Request::Show).is_ok();
+        let nudge = if background { Request::Hello { browser: None } } else { Request::Show };
+        return bdownloader_ipc::send(&nudge).is_ok();
     };
     if bdownloader_ipc::send(first).is_err() {
         return false;
     }
     rest.iter().for_each(|request| drop(bdownloader_ipc::send(request)));
     true
+}
+
+/// How long a copy waits for another one that's still starting.
+const STARTING_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Keeps a second copy from starting while the first is still on its way up
+/// (two downloads from the browser in quick succession, with the app closed,
+/// start the app twice). The first copy holds a lock file for as long as it
+/// runs; a copy that finds it taken waits for the first to answer, hands its
+/// requests over, and returns true: it should exit. If the first never
+/// answers (a copy running as administrator), this one starts after all.
+pub fn wait_for_starting_copy(requests: &[Request], background: bool) -> bool {
+    static LOCK: std::sync::OnceLock<std::fs::File> = std::sync::OnceLock::new();
+    let name = pipe_name();
+    let base = name.rsplit(['\\', '/']).next().unwrap_or("bdownloader");
+    let path = std::env::temp_dir().join(format!("{base}.lock"));
+    let Ok(file) = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(&path) else {
+        return false;
+    };
+    if file.try_lock().is_ok() {
+        let _ = LOCK.set(file);
+        return false;
+    }
+    let deadline = std::time::Instant::now() + STARTING_WAIT;
+    while std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        if hand_over(requests, background) {
+            return true;
+        }
+    }
+    false
 }
 
 /// Requests from other processes, as app messages.

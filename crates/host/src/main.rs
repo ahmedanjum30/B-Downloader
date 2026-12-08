@@ -90,11 +90,13 @@ fn write_message(output: &mut impl Write, message: &[u8]) -> io::Result<()> {
     output.flush()
 }
 
-/// Starts BDownloader.exe from the same folder as this program.
+/// Starts BDownloader.exe from the same folder as this program, in the
+/// background: only the download's dialog opens, not the main window.
 fn launch_app() -> io::Result<()> {
     let app = app_path()?;
     let command = || {
         let mut command = Command::new(&app);
+        command.arg("--background");
         command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         command
     };
