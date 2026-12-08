@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.8] - 2026-12-08
+
 ### Fixed
 - Starting two downloads from the browser in quick succession while
   B-Downloader was closed opened two copies of it. The second copy now waits
