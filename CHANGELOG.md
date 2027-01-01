@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.9] - 2027-01-01
+
 ### Added
 - **Check files** for torrents, in a torrent's details: like a client's
   "force re-check", it reads every piece of what's already downloaded,
