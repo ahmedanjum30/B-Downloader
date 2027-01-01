@@ -187,6 +187,10 @@ pub enum Message {
     /// Download one of a torrent's files, or not, from its details.
     ItemTorrentFile(u64, usize, bool),
     ItemTorrentAllFiles(u64, bool),
+    /// Check a torrent's files in full, like a client's "force re-check".
+    RecheckTorrent(u64),
+    /// Its download has stopped and the session forgot its pieces: start it again.
+    RecheckReady(u64, Result<(), String>),
     SeedTick,
     AddName(String),
     AddConnections(usize),
@@ -420,6 +424,27 @@ impl App {
             held_offers: std::collections::HashMap::new(),
         };
         app.engine.set_known_torrents(app.torrent_hashes());
+        // The last run didn't close properly (a crash, a power cut, Windows
+        // shutting down with the app open): unfinished torrents may have
+        // pieces recorded that never reached the disk, so each is checked in
+        // full before it continues.
+        let marker = store::running_marker();
+        if marker.exists() {
+            let unfinished: Vec<String> = app
+                .items
+                .iter()
+                .filter(|i| i.state != State::Completed)
+                .filter_map(|i| i.torrent.as_ref().map(|t| t.info_hash.clone()))
+                .collect();
+            if !unfinished.is_empty() {
+                log::info!(
+                    "the app didn't close properly last time; checking {} unfinished torrent(s) in full",
+                    unfinished.len()
+                );
+                app.engine.recheck_torrents_on_start(unfinished);
+            }
+        }
+        let _ = std::fs::write(&marker, b"");
         // Downloads that were running when the app restarted for an update.
         let engine = app.engine.clone();
         for item in app.items.iter_mut().filter(|i| i.resume) {
@@ -825,6 +850,8 @@ impl App {
             | Message::ItemTorrentFile(..)
             | Message::DownloadAnyway(_)
             | Message::ItemTorrentAllFiles(..)
+            | Message::RecheckTorrent(_)
+            | Message::RecheckReady(..)
             | Message::OpenDownloadFolder(_)) => return self.handle_downloads(m),
             m @ (Message::OpenAdd
             | Message::Clipboard(_)
@@ -1127,6 +1154,8 @@ impl App {
             Message::Tray(TrayAction::Exit) => return self.exit(),
             Message::Quit => {
                 self.save();
+                // Closed properly: no torrent needs checking at the next start.
+                let _ = std::fs::remove_file(store::running_marker());
                 // A downloaded update installs on the way out; it was going to install anyway.
                 let relaunch = self.install_on_quit.or(self.settings.auto_update.then_some(Relaunch::No));
                 if let (Some(relaunch), Update::Ready { installer, .. }) = (relaunch, &self.update) {

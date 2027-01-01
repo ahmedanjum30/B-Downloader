@@ -1325,18 +1325,32 @@ pub fn details<'a>(item: &'a Item, copied: Option<&str>, limit_text: &'a str, fi
         body = body.push(muted("From page").size(13).font(semibold())).push(copyable(page.clone()));
     }
 
-    let footer = row![
-        space().width(Fill),
-        button(txt("Open folder").size(14))
+    // A torrent's "force re-check": reads every piece and downloads whatever
+    // is missing or damaged. Not while it's already checking.
+    let check_files = item.is_torrent().then(|| {
+        button(txt("Check files").size(14))
             .padding([10, 18])
             .style(style::secondary)
-            .on_press(Message::OpenDownloadFolder(item.id)),
-        button(txt("Close").size(14))
-            .padding([10, 18])
-            .style(style::secondary)
-            .on_press(Message::CloseModal),
-    ]
-    .spacing(10);
+            .on_press_maybe((item.state != State::Verifying).then_some(Message::RecheckTorrent(item.id)))
+    });
+    let mut footer = row![space().width(Fill)];
+    if let Some(check_files) = check_files {
+        footer = footer.push(check_files);
+    }
+    let footer = footer
+        .push(
+            button(txt("Open folder").size(14))
+                .padding([10, 18])
+                .style(style::secondary)
+                .on_press(Message::OpenDownloadFolder(item.id)),
+        )
+        .push(
+            button(txt("Close").size(14))
+                .padding([10, 18])
+                .style(style::secondary)
+                .on_press(Message::CloseModal),
+        )
+        .spacing(10);
 
     frame("Download details", scrollable(body).style(style::scrollbar).into(), footer.into())
 }

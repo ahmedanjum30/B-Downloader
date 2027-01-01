@@ -227,6 +227,12 @@ pub fn torrents_dir() -> PathBuf {
     data_dir().join("torrents")
 }
 
+/// There while the app runs, removed when it closes properly: still there at
+/// the next start, the app crashed or Windows turned off without closing it.
+pub fn running_marker() -> PathBuf {
+    data_dir().join("running")
+}
+
 /// The kept .torrent file of a torrent download.
 pub fn torrent_file(info_hash: &str) -> PathBuf {
     // Only hex, so the name can't point anywhere else.

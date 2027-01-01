@@ -108,6 +108,9 @@ pub(crate) struct Torrents {
     seed_ratio: Mutex<Option<f64>>,
     /// The torrents the app knows; others the session remembers are dropped when it starts.
     known: Mutex<Option<HashSet<String>>>,
+    /// Torrents to check in full when the session starts (after a crash, the
+    /// session's record of which pieces they have can't be trusted).
+    recheck: Mutex<HashSet<String>>,
     seeds: Mutex<HashMap<String, Seed>>,
     /// For asking trackers how many share a torrent.
     client: Option<reqwest::Client>,
@@ -199,6 +202,15 @@ impl Torrents {
                     });
                     for id in forgotten {
                         let _ = session.delete(id.into(), false).await;
+                    }
+                }
+                // Forgotten too, keeping their files: added again, with no
+                // record of their pieces, each reads and checks all its files.
+                let recheck = std::mem::take(&mut *lock(&self.recheck));
+                for info_hash in recheck {
+                    if let Some(handle) = find(&session, &info_hash) {
+                        log::info!("torrent {info_hash}: checking all its files, as the app didn't close properly");
+                        let _ = session.delete(handle.id().into(), false).await;
                     }
                 }
                 log::info!(
@@ -404,6 +416,22 @@ impl Engine {
     /// (removed while the app couldn't tell it) are dropped when it starts.
     pub fn set_known_torrents(&self, info_hashes: impl IntoIterator<Item = String>) {
         *lock(&self.torrents.known) = Some(info_hashes.into_iter().collect());
+    }
+
+    /// Torrents to check in full, every piece against its hash, when they
+    /// next start: after the app crashed or wasn't closed properly, the
+    /// session may record pieces as downloaded that never reached the disk.
+    /// Call before any torrent starts.
+    pub fn recheck_torrents_on_start(&self, info_hashes: impl IntoIterator<Item = String>) {
+        lock(&self.torrents.recheck).extend(info_hashes);
+    }
+
+    /// Checks a torrent's files in full, like a client's "force re-check":
+    /// forgets which pieces it has (keeping its files), so its next start
+    /// reads and checks every piece, then downloads whatever is missing or
+    /// damaged. Stop its download first.
+    pub async fn forget_torrent_pieces(&self, info_hash: &str) -> Result<()> {
+        self.torrents.remove(info_hash, false).await
     }
 
     /// Seeds a torrent that finished before the app last closed, until it
@@ -678,6 +706,100 @@ mod tests {
     #[test]
     fn refuses_what_isnt_a_torrent() {
         assert!(parse(b"<html>not a torrent</html>").is_err());
+    }
+
+    /// A full check ("force re-check") finds a damaged piece in the middle of
+    /// a finished torrent and downloads it again. The session's quick resume
+    /// check reads only one piece per file, so it wouldn't notice.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_full_check_repairs_a_damaged_piece() {
+        use std::io::{Seek, SeekFrom, Write};
+        use std::net::{Ipv4Addr, SocketAddr};
+
+        let temp = tempfile::tempdir().unwrap();
+        let seed_dir = temp.path().join("seed");
+        std::fs::create_dir_all(&seed_dir).unwrap();
+        let data: Vec<u8> = (0..400_000u32).map(|i| (i * 13 % 251) as u8).collect();
+        let file = seed_dir.join("data.bin");
+        std::fs::write(&file, &data).unwrap();
+
+        let seeder = Session::new_with_opts(
+            temp.path().join("seeder"),
+            SessionOptions {
+                dht: None,
+                disable_local_service_discovery: true,
+                listen: Some(ListenerOptions {
+                    listen_addr: SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        let options = librqbit::CreateTorrentOptions {
+            name: None,
+            trackers: Vec::new(),
+            piece_length: Some(16384),
+        };
+        let (created, _) = seeder.create_and_serve_torrent(&file, options).await.unwrap();
+        let bytes = created.as_bytes().unwrap().to_vec();
+        let seeder_addr = seeder.listen_addr().unwrap();
+
+        let engine = Engine::new().unwrap().with_torrents(temp.path().join("state"));
+        let info = engine.torrent_info(TorrentInput::File(bytes.clone())).await.unwrap();
+        let downloads = temp.path().join("downloads");
+        // The engine's session knows the seeder; the download then finds it.
+        let add_with_peer = || async {
+            let session = engine.torrents.session().await.unwrap();
+            session
+                .add_torrent(
+                    AddTorrent::from_bytes(bytes.clone()),
+                    Some(AddTorrentOptions {
+                        output_folder: Some(downloads.to_string_lossy().into_owned()),
+                        initial_peers: Some(vec![seeder_addr]),
+                        overwrite: true,
+                        ..Default::default()
+                    }),
+                )
+                .await
+                .unwrap();
+        };
+        let download = || async {
+            let mut options = DownloadOptions::new("magnet:?xt=urn:btih:test", &downloads);
+            options.torrent = Some(TorrentSource {
+                bytes: bytes.clone(),
+                files: None,
+                uploaded: 0,
+            });
+            tokio::time::timeout(Duration::from_secs(60), engine.start(options).wait())
+                .await
+                .expect("timed out")
+                .unwrap()
+        };
+        let downloaded = downloads.join("data.bin");
+
+        add_with_peer().await;
+        assert_eq!(download().await, Outcome::Completed(downloaded.clone()));
+        assert_eq!(std::fs::read(&downloaded).unwrap(), data);
+
+        // The session forgets its pieces, then a byte in piece 12 of 25 goes bad
+        // (as a crash can leave a piece that was recorded but never written).
+        engine.forget_torrent_pieces(&info.info_hash).await.unwrap();
+        {
+            let mut f = std::fs::OpenOptions::new().write(true).open(&downloaded).unwrap();
+            f.seek(SeekFrom::Start(200_000)).unwrap();
+            f.write_all(&[data[200_000] ^ 0xff]).unwrap();
+        }
+        assert_ne!(std::fs::read(&downloaded).unwrap(), data);
+
+        add_with_peer().await;
+        assert_eq!(download().await, Outcome::Completed(downloaded.clone()));
+        assert_eq!(
+            std::fs::read(&downloaded).unwrap(),
+            data,
+            "the damaged piece wasn't found and downloaded again"
+        );
     }
 
     /// Seeds a torrent of two files from one session and downloads one of

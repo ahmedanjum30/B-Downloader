@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Check files** for torrents, in a torrent's details: like a client's
+  "force re-check", it reads every piece of what's already downloaded,
+  checks each against the torrent, and downloads again whatever is
+  missing or damaged.
+
+### Fixed
+- After B-Downloader crashed or Windows turned off without closing it,
+  unfinished torrents are checked in full before they continue. Before,
+  they trusted their last record of which pieces they had, which could
+  include pieces that never reached the disk.
+
 ## [1.5.8] - 2026-12-08
 
 ### Fixed

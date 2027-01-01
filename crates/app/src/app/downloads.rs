@@ -56,6 +56,41 @@ impl App {
                 }
                 self.save();
             }
+            Message::RecheckTorrent(id) => {
+                let engine = self.engine.clone();
+                let Some(item) = self.item(id) else { return Task::none() };
+                let Some(info_hash) = item.torrent.as_ref().map(|t| t.info_hash.clone()) else {
+                    return Task::none();
+                };
+                log::info!("download {id}: checking the torrent's files in full, as asked");
+                // Stopped first, then the session forgets its pieces; started
+                // again, it reads and checks every piece before it continues.
+                let handle = item.handle.take();
+                if let Some(handle) = &handle {
+                    handle.pause();
+                }
+                item.queued = false;
+                item.state = State::Verifying;
+                return Task::perform(
+                    async move {
+                        if let Some(handle) = handle {
+                            let _ = handle.wait().await;
+                        }
+                        engine.forget_torrent_pieces(&info_hash).await.map_err(|e| e.to_string())
+                    },
+                    move |result| Message::RecheckReady(id, result),
+                );
+            }
+            Message::RecheckReady(id, result) => {
+                let engine = self.engine.clone();
+                if let Some(item) = self.item(id) {
+                    match result {
+                        Ok(()) => item.start(&engine),
+                        Err(e) => item.state = State::Failed(format!("Couldn't check the files: {e}")),
+                    }
+                }
+                self.save();
+            }
             Message::Remove(id) => self.modal = Some(Modal::Remove { id, delete_file: false }),
             Message::RemoveDeleteFile(delete) => {
                 if let Some(Modal::Remove { delete_file, .. }) = &mut self.modal {
